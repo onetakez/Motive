@@ -1,0 +1,26 @@
+name: Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - name: Set version code
+        run: node -e "const f=require('fs'),a=require('./app.json');a.expo.android.versionCode=${{ github.run_number }};f.writeFileSync('app.json',JSON.stringify(a))"
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew assembleRelease
+        working-directory: android
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk MOTIVE.apk
+          gh release create "android-${{ github.run_number }}" MOTIVE.apk --title "MOTIVE Android ${{ github.run_number }}" --notes "Install MOTIVE.apk on your phone." --target "${{ github.sha }}"

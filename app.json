@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "MOTIVE",
+    "slug": "motive",
+    "scheme": "motive",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#090909",
+    "ios": {
+      "bundleIdentifier": "com.motivequotes.app",
+      "supportsTablet": false,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false, "CFBundleAllowMixedLocalizations": true }
+    },
+    "android": {
+      "package": "com.motivequotes.app",
+      "adaptiveIcon": { "backgroundColor": "#090909", "foregroundImage": "./assets/adaptive-icon.png" },
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": ["expo-notifications", "expo-widgets", "expo-localization", "expo-background-task", "expo-font"]
+  }
+}
