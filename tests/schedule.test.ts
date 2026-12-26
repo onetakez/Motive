@@ -26,6 +26,10 @@ test('no repeats until the library is exhausted', () => {
   assert.equal(new Set(all).size, all.length);
   assert.equal(new Set(draw([], all, all.length).ids).size, all.length);
 });
+test('every quote is a unique Russian phrase', () => {
+  assert.ok(QUOTES.every((q) => /[а-яё]/i.test(q.text) && !/[a-z]/i.test(q.text + (q.author ?? ''))));
+  assert.equal(new Set(QUOTES.map((q) => q.text)).size, QUOTES.length);
+});
 test('pending quotes are returned to the bag', () => {
   const r = settle([{ id: 'a', at: 1 }, { id: 'b', at: 10 }], ['c'], 5);
   assert.deepEqual(r.delivered.map((e) => e.id), ['a']);

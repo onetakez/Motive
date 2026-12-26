@@ -1,18 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QUOTES, getQuote } from '../data/quotes';
-import { CATEGORY, LangSetting, resolveLang } from '../i18n';
-import { syncLiveActivity } from '../live/activity';
 import type { ThemeName } from '../theme';
 import { hasPermission, LIMIT, NotificationStyle, replaceSchedule } from './notifications';
 import { computeSlots, draw, Entry, settle } from './schedule';
 
 export interface Settings {
   enabled: boolean; interval: number; start: number; end: number; style: NotificationStyle;
-  lang: LangSetting; theme: ThemeName; haptics: boolean; island: boolean;
+  theme: ThemeName; haptics: boolean;
 }
 export interface State {
   settings: Settings; favorites: string[]; history: Entry[]; plan: Entry[]; bag: string[];
-  currentId: string; permitted: boolean; liveOk: boolean;
+  currentId: string; permitted: boolean;
 }
 
 const KEY = 'motive.state.v1';
@@ -20,9 +18,9 @@ const ALL = QUOTES.map((q) => q.id);
 const DEFAULTS: State = {
   settings: {
     enabled: false, interval: 60, start: 9 * 60, end: 21 * 60, style: 'classic',
-    lang: 'system', theme: 'burgundy', haptics: true, island: false,
+    theme: 'burgundy', haptics: true,
   },
-  favorites: [], history: [], plan: [], bag: [], currentId: 'discipline-1', permitted: false, liveOk: true,
+  favorites: [], history: [], plan: [], bag: [], currentId: 'discipline-1', permitted: false,
 };
 
 let cache: State | null = null;
@@ -64,13 +62,12 @@ function collect(s: State, permitted: boolean): State {
 }
 
 /** Rebuilds the schedule. Call on launch, on return to foreground, after settings change and in background. */
-export function sync(foreground: boolean, ask = false) {
+export function sync(ask = false) {
   return mutate(async (old) => {
     const permitted = await hasPermission(ask);
     // collect() returns pending quotes to the bag, so the plan is rebuilt in the same order
     let s = collect(old, permitted);
     const { settings } = s;
-    const lang = resolveLang(settings.lang);
     let plan: Entry[] = [];
     let bag = s.bag.filter((id) => getQuote(id));
     if (settings.enabled && permitted) {
@@ -79,13 +76,8 @@ export function sync(foreground: boolean, ask = false) {
       plan = slots.map((at, i) => ({ at, id: next.ids[i] }));
       bag = next.bag;
     }
-    await replaceSchedule(plan, settings.style, lang);
-    const q = getQuote(s.currentId) ?? QUOTES[0];
-    const c = CATEGORY[q.category][lang];
-    const liveOk = await syncLiveActivity(
-      settings.island, { quote: q[lang], short: c.short, category: c.name }, foreground,
-    );
-    return { ...s, plan, bag, liveOk };
+    await replaceSchedule(plan, settings.style);
+    return { ...s, plan, bag };
   });
 }
 

@@ -6,7 +6,7 @@ const TASK = 'motive.refresh';
 
 TaskManager.defineTask(TASK, async () => {
   try {
-    await sync(false); // extends the schedule and follows time zone changes
+    await sync(); // extends the schedule and follows time zone changes
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

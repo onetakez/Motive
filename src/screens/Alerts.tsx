@@ -1,21 +1,20 @@
 import * as Notifications from 'expo-notifications';
-import { Linking, Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, ScrollView, Switch, Text, View } from 'react-native';
 import { Chips, Glass, IconButton, Press, s as ui } from '../components/ui';
 import { getQuote, QUOTES } from '../data/quotes';
-import { CATEGORY, Lang, STRINGS } from '../i18n';
+import { CATEGORY, T } from '../strings';
 import { NotificationStyle, sendTest } from '../lib/notifications';
 import { Settings, setSettings, State, sync } from '../lib/store';
 import { C } from '../theme';
 
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-export default function Alerts({ state, lang }: { state: State; lang: Lang }) {
-  const t = STRINGS[lang];
+export default function Alerts({ state }: { state: State }) {
   const { settings } = state;
   const q = getQuote(state.currentId) ?? QUOTES[0];
   const apply = async (patch: Partial<Settings>, ask = false) => {
     await setSettings(patch);
-    await sync(true, ask);
+    await sync(ask);
   };
   const lastPlanned = state.plan[state.plan.length - 1];
 
@@ -36,73 +35,62 @@ export default function Alerts({ state, lang }: { state: State; lang: Lang }) {
 
   return (
     <ScrollView contentContainerStyle={ui.scroll}>
-      <Text style={ui.title}>{t.notifications}</Text>
+      <Text style={ui.title}>{T.notifications}</Text>
       <Glass style={ui.card}>
-        {toggle(t.enable, settings.enabled, (v) => apply({ enabled: v }, v))}
+        {toggle(T.enable, settings.enabled, (v) => apply({ enabled: v }, v))}
         {settings.enabled && !state.permitted && (
           <>
-            <Text style={ui.dim}>{t.blockedHint}</Text>
-            <Press label={t.openSettings} onPress={() => Linking.openSettings()}>
-              <Text style={[ui.text, { color: '#C2667F' }]}>{t.openSettings}</Text>
+            <Text style={ui.dim}>{T.blockedHint}</Text>
+            <Press label={T.openSettings} onPress={() => Linking.openSettings()}>
+              <Text style={[ui.text, { color: '#C2667F' }]}>{T.openSettings}</Text>
             </Press>
           </>
         )}
         {lastPlanned && (
           <Text style={ui.dim}>
-            {t.scheduledUntil}: {new Date(lastPlanned.at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')}
+            {T.scheduledUntil}: {new Date(lastPlanned.at).toLocaleString('ru-RU')}
           </Text>
         )}
       </Glass>
 
       <Glass style={ui.card}>
-        <Text style={ui.dim}>{t.interval}</Text>
+        <Text style={ui.dim}>{T.interval}</Text>
         <Chips
           value={settings.interval}
           onChange={(interval) => apply({ interval })}
           options={[30, 60, 120, 180].map((v) => ({
-            value: v, label: v < 60 ? `${v} ${lang === 'ru' ? 'мин' : 'min'}` : `${v / 60} ${lang === 'ru' ? 'ч' : 'h'}`,
+            value: v, label: v < 60 ? `${v} мин` : `${v / 60} ч`,
           }))}
         />
-        {time(t.from, 'start')}
-        {time(t.to, 'end')}
+        {time(T.from, 'start')}
+        {time(T.to, 'end')}
       </Glass>
 
       <Glass style={ui.card}>
-        <Text style={ui.dim}>{t.style}</Text>
+        <Text style={ui.dim}>{T.style}</Text>
         <Chips<NotificationStyle>
           value={settings.style}
           onChange={(style) => apply({ style })}
-          options={(['classic', 'category', 'silent'] as const).map((v) => ({ value: v, label: t[v] }))}
+          options={(['classic', 'category', 'silent'] as const).map((v) => ({ value: v, label: T[v] }))}
         />
-        <Text style={ui.dim}>{t.preview}</Text>
+        <Text style={ui.dim}>{T.preview}</Text>
         <View style={{ padding: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)' }}>
           <Text style={[ui.text, { fontWeight: '700' }]}>
-            {settings.style === 'category' ? CATEGORY[q.category][lang].name : 'MOTIVE'}
+            {settings.style === 'category' ? CATEGORY[q.category] : 'MOTIVE'}
           </Text>
-          <Text style={ui.text}>{q[lang]}</Text>
+          <Text style={ui.text}>{q.text}</Text>
         </View>
-        <Press label={t.test} onPress={() => sendTest(q.id, settings.style, lang)}>
-          <Text style={[ui.text, { color: '#C2667F' }]}>{t.test}</Text>
+        <Press label={T.test} onPress={() => sendTest(q.id, settings.style)}>
+          <Text style={[ui.text, { color: '#C2667F' }]}>{T.test}</Text>
         </Press>
       </Glass>
 
-      {Platform.OS === 'ios' && (
-        <Glass style={ui.card}>
-          {toggle(t.island, settings.island, (island) => apply({ island }))}
-          <Text style={ui.dim}>{settings.island && !state.liveOk ? t.islandError : t.islandHint}</Text>
-        </Glass>
-      )}
-      {Platform.OS === 'android' && (
-        <Glass style={ui.card}>
-          <Press
-            label={t.exact}
-            onPress={async () => { await Notifications.requestExactAlarmPermissionsAsync(); }}
-          >
-            <Text style={[ui.text, { color: '#C2667F' }]}>{t.exact}</Text>
-          </Press>
-          <Text style={ui.dim}>{t.exactHint}</Text>
-        </Glass>
-      )}
+      <Glass style={ui.card}>
+        <Press label={T.exact} onPress={async () => { await Notifications.requestExactAlarmPermissionsAsync(); }}>
+          <Text style={[ui.text, { color: '#C2667F' }]}>{T.exact}</Text>
+        </Press>
+        <Text style={ui.dim}>{T.exactHint}</Text>
+      </Glass>
     </ScrollView>
   );
 }

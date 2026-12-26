@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ambient, Glass, IconName, Press } from './components/ui';
-import { resolveLang, STRINGS } from './i18n';
+import { T } from './strings';
 import { registerBackground } from './lib/background';
 import { setHaptics } from './lib/haptics';
 import { showQuote, State, subscribe, sync } from './lib/store';
@@ -29,7 +29,7 @@ export default function App() {
 
   useEffect(() => {
     const off = subscribe(setState);
-    const refresh = () => { sync(true).catch(console.warn); };
+    const refresh = () => { sync().catch(console.warn); };
     refresh();
     registerBackground();
     const app = AppState.addEventListener('change', (a) => { if (a === 'active') refresh(); });
@@ -42,7 +42,7 @@ export default function App() {
   useEffect(() => {
     const id = response?.notification.request.content.data?.quoteId;
     if (ready && typeof id === 'string') {
-      sync(true).then(() => showQuote(id)); // after sync, so the tapped quote wins
+      sync().then(() => showQuote(id)); // after sync, so the tapped quote wins
       setTab('home');
       Notifications.clearLastNotificationResponseAsync();
     }
@@ -55,7 +55,6 @@ export default function App() {
 
   if (!state) return <View style={{ flex: 1, backgroundColor: C.black }} />;
   setHaptics(state.settings.haptics);
-  const lang = resolveLang(state.settings.lang);
 
   return (
     <SafeAreaProvider>
@@ -64,21 +63,21 @@ export default function App() {
         <Ambient theme={state.settings.theme} />
         <SafeAreaView style={{ flex: 1 }}>
           <Animated.View style={{ flex: 1, opacity: fade }}>
-            {tab === 'home' && <Home state={state} lang={lang} />}
-            {tab === 'alerts' && <Alerts state={state} lang={lang} />}
+            {tab === 'home' && <Home state={state} />}
+            {tab === 'alerts' && <Alerts state={state} />}
             {(tab === 'favorites' || tab === 'history') && (
-              <Library state={state} lang={lang} mode={tab} onOpen={() => setTab('home')} />
+              <Library state={state} mode={tab} onOpen={() => setTab('home')} />
             )}
-            {tab === 'settings' && <SettingsScreen state={state} lang={lang} openAlerts={() => setTab('alerts')} />}
+            {tab === 'settings' && <SettingsScreen state={state} openAlerts={() => setTab('alerts')} />}
           </Animated.View>
           <Glass style={{ position: 'absolute', left: 14, right: 14, bottom: 8, flexDirection: 'row', paddingVertical: 8 }}>
             {TABS.map(([key, icon]) => (
-              <Press key={key} label={STRINGS[lang][key]} selected={tab === key} onPress={() => setTab(key)} style={{ flex: 1 }}>
+              <Press key={key} label={T[key]} selected={tab === key} onPress={() => setTab(key)} style={{ flex: 1 }}>
                 <View style={{ alignItems: 'center', gap: 3 }}>
                   <View style={{ paddingHorizontal: 14, paddingVertical: 4, borderRadius: 14, backgroundColor: tab === key ? C.burgundy : 'transparent' }}>
                     <Ionicons name={(tab === key ? icon : `${icon}-outline`) as IconName} size={20} color={tab === key ? C.white : C.silver} />
                   </View>
-                  <Text numberOfLines={1} style={{ color: tab === key ? C.white : C.silver, fontSize: 10 }}>{STRINGS[lang][key]}</Text>
+                  <Text numberOfLines={1} style={{ color: tab === key ? C.white : C.silver, fontSize: 10 }}>{T[key]}</Text>
                 </View>
               </Press>
             ))}

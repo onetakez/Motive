@@ -1,27 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { tap } from '../lib/haptics';
 import { C, THEMES, ThemeName } from '../theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Real Liquid Glass on iOS 26+, blur on older iOS, translucent panel on Android. */
+/** Translucent glass-like panel with a soft highlight. */
 export function Glass({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.shadow, style]}>
       <View style={StyleSheet.absoluteFill}>
         <View style={s.clip}>
-          {isLiquidGlassAvailable() ? (
-            <GlassView style={StyleSheet.absoluteFill} colorScheme="dark" />
-          ) : Platform.OS === 'ios' ? (
-            <BlurView style={StyleSheet.absoluteFill} tint="dark" intensity={40} />
-          ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(30,30,32,0.78)' }]} />
-          )}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(30,30,32,0.78)' }]} />
           <LinearGradient
             colors={['rgba(255,255,255,0.10)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0.05)']}
             style={StyleSheet.absoluteFill}
