@@ -1,26 +1,57 @@
 name: Android APK
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v5
+
       - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
+
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - run: npm ci
-      - name: Set version code
-        run: node -e "const f=require('fs'),a=require('./app.json');a.expo.android.versionCode=${{ github.run_number }};f.writeFileSync('app.json',JSON.stringify(a))"
-      - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set Android version code
+        run: |
+          node -e "const fs=require('fs');const a=require('./app.json');a.expo.android.versionCode=${{ github.run_number }};fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK
         working-directory: android
-      - name: Publish to Releases
+        run: ./gradlew assembleRelease
+
+      - name: Prepare APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk MOTIVE.apk
+
+      - name: Publish MOTIVE 3.0 Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk MOTIVE.apk
-          gh release create "android-${{ github.run_number }}" MOTIVE.apk --title "MOTIVE Android ${{ github.run_number }}" --notes "Install MOTIVE.apk on your phone." --target "${{ github.sha }}"
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" MOTIVE.apk --clobber
+          else
+            gh release create "$TAG" MOTIVE.apk \
+              --title "MOTIVE ${VERSION}" \
+              --notes "MOTIVE ${VERSION} for Android. Download MOTIVE.apk to install." \
+              --target "$GITHUB_SHA"
+          fi
