@@ -8,7 +8,7 @@ on:
         default: false
 jobs:
   ios:
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
